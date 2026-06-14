@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>대한민국 시군구별 이륜차 사고 위험등급 대시보드</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero__inner">
+      <p class="eyebrow">Public Data · Motorcycle Accident Risk</p>
+      <h1>대한민국 시군구별 이륜차 사고 위험등급 대시보드</h1>
+      <p class="hero__desc">
+        공공데이터를 시군구 단위로 통합하여 이륜차 사고 위험등급을 분석하고,
+        지도·지역 조회·모델 성능을 한 화면에서 확인할 수 있는 정적 HTML 대시보드입니다.
+      </p>
+      <div class="notice">
+        본 결과는 공식 사고위험등급이 아닙니다. 공공데이터 기반 assumed/limited 분석용 파생 위험등급입니다.
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="대시보드 메뉴">
+    <button class="tab active" data-target="map">지도</button>
+    <button class="tab" data-target="lookup">시군구 조회</button>
+    <button class="tab" data-target="model">모델 성능</button>
+    <button class="tab" data-target="conclusion">결론</button>
+    <button class="tab" data-target="future">업데이트 예정</button>
+  </nav>
+
+  <main class="container">
+    <section id="map" class="page active">
+      <div class="section-head">
+        <h2>전국 위험 분포 지도</h2>
+        <p>전국 시군구별 이륜차 사고 위험등급 및 사고다발지역 분포를 지도에서 확인할 수 있습니다.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">사고다발지역 지도</div>
+        <iframe id="mapFrame" title="관측 사고다발지역 지도" src="outputs/maps/observed_hotspot_map.html"></iframe>
+        <p class="caption">지도 파일이 표시되지 않으면 <code>outputs/maps/observed_hotspot_map.html</code> 경로가 HTML 사이트 폴더 안에 있는지 확인하세요.</p>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <div class="card-title">위험등급 Top10</div>
+          <p class="caption">선정 모델의 high 등급 확률과 파생 위험등급을 기준으로 상위 지역을 정리한 표입니다.</p>
+          <div id="top10Table"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">데이터 출처</div>
+          <table class="simple-table">
+            <tbody>
+              <tr><th>사고다발지역 / 교통사고 관련 데이터</th><td>도로교통공단 공공데이터</td></tr>
+              <tr><th>행정구역 경계 및 코드</th><td>SGIS 행정구역 경계 자료</td></tr>
+              <tr><th>주민등록 인구</th><td>행정안전부 주민등록 인구통계</td></tr>
+              <tr><th>이륜차 등록 현황</th><td>공공데이터 기반 이륜차 등록자료</td></tr>
+            </tbody>
+          </table>
+          <p class="caption">원천 데이터와 민감 식별자는 웹앱에서 표시하지 않습니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="lookup" class="page">
+      <div class="section-head">
+        <h2>시군구별 위험등급 조회</h2>
+        <p>시도를 선택하면 해당 지역의 시군구별 위험등급 목록을 확인할 수 있고, 특정 시군구를 선택하면 상세 지표를 볼 수 있습니다.</p>
+      </div>
+
+      <div class="filters card">
+        <label>
+          지역명 검색
+          <input id="searchInput" type="search" placeholder="예: 강릉, 부산진, 화성" />
+        </label>
+        <label>
+          시도 선택
+          <select id="sidoSelect"></select>
+        </label>
+        <label>
+          시군구 선택
+          <select id="sigunguSelect"></select>
+        </label>
+      </div>
+
+      <div id="detailCards" class="metric-grid"></div>
+
+      <div class="card">
+        <div class="card-title">시군구 목록</div>
+        <div id="regionTable"></div>
+        <p class="caption">표시된 위험등급은 target score의 3분위 기반 파생 등급이며, 공식 위험등급이 아닙니다.</p>
+      </div>
+    </section>
+
+    <section id="model" class="page">
+      <div class="section-head">
+        <h2>모델 성능 및 해석</h2>
+        <p>시군구별 인구, 이륜차 등록대수, 이륜차 등록률, 사고 관련 파생 지표를 활용하여 위험등급을 low / medium / high로 분류하는 Keras 기반 신경망 모델입니다.</p>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <div class="card-title">모델 구조 요약</div>
+          <p><strong>Baseline 모델</strong>은 기본적인 신경망 구조를 사용하여 위험등급 분류 가능성을 확인하기 위한 기준 모델입니다.</p>
+          <p><strong>Advanced 모델</strong>은 은닉층, 정규화, 학습 안정화 요소를 추가하여 Baseline보다 높은 분류 성능을 목표로 한 개선 모델입니다.</p>
+          <div class="badge badge-high">최종 선정 모델: Advanced</div>
+        </div>
+        <div class="card">
+          <div class="card-title">핵심 성능</div>
+          <div id="metricCards" class="metric-grid small"></div>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <div class="card-title">성능 비교표</div>
+          <div id="modelMetricsTable"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Confusion Matrix</div>
+          <img class="figure" src="outputs/figures/confusion_matrix.png" alt="Confusion matrix" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">모델 한계</div>
+        <ul class="check-list warning">
+          <li>다음 연도 사고를 예측하는 모델이 아닙니다.</li>
+          <li>공식 사고위험등급이 아닙니다.</li>
+          <li>현재 확보된 관측 집계자료 기반 분류 결과입니다.</li>
+          <li>시군구 단위 집계이므로 개별 사고 또는 특정 지점 사고 예측은 불가능합니다.</li>
+          <li>사고다발지역 데이터는 개별 사고 1건이 아니라 사고 집중 공간 단위 정보입니다.</li>
+          <li>데이터 출처 간 코드/지역명 매칭 한계가 존재합니다.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="conclusion" class="page">
+      <div class="section-head">
+        <h2>결론</h2>
+        <p>공공데이터 기반 이륜차 사고 위험등급 분류 모델의 주요 결과와 활용 가능성을 정리합니다.</p>
+      </div>
+
+      <div class="grid two">
+        <div class="card conclusion-card">
+          <h3>프로젝트 결론</h3>
+          <p>공공데이터를 시군구 단위로 통합하여 이륜차 사고 위험등급 분류 모델을 구축했습니다.</p>
+        </div>
+        <div class="card conclusion-card">
+          <h3>모델 결론</h3>
+          <p>Advanced Keras 모델이 Baseline 모델보다 높은 검증 성능을 보여 최종 모델로 선정되었습니다.</p>
+        </div>
+        <div class="card conclusion-card">
+          <h3>활용 가능성</h3>
+          <p>지도, 지역 조회, 모델 성능을 통해 지역별 위험 수준을 비교하고 해석할 수 있습니다.</p>
+        </div>
+        <div class="card conclusion-card">
+          <h3>주의 사항</h3>
+          <p>본 결과는 공식 위험등급이 아니라 assumed/limited 조건의 분석용 파생 등급입니다.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">보고서용 요약 문장</div>
+        <p>
+          본 프로젝트에서는 도로교통공단, SGIS, 주민등록 인구, 이륜차 등록자료 등 공공데이터를
+          시군구 단위로 통합하여 이륜차 사고 위험등급 분류 모델을 구축하였다.
+          Keras 기반 Baseline 모델과 Advanced 모델을 비교한 결과, Advanced 모델이 더 높은 검증 정확도와 낮은 손실을 보여 최종 모델로 선정되었다.
+          다만 본 위험등급은 공식 사고위험등급이 아니라 assumed/limited 조건의 분석용 파생 등급이므로 실제 정책 판단에는 추가 검증이 필요하다.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">데이터 특징</div>
+        <ul class="check-list">
+          <li>서로 다른 공공데이터를 시군구 단위로 통합했습니다.</li>
+          <li>사고다발지역 데이터는 개별 사고 1건이 아니라 사고 집중 공간 단위 정보입니다.</li>
+          <li>인구와 이륜차 등록자료는 시군구 단위 집계값만 사용했습니다.</li>
+          <li>원천 데이터와 민감 식별자는 웹앱에서 표시하지 않습니다.</li>
+          <li>결과는 공식 사고위험등급이 아니라 assumed/limited 분석용 파생 위험등급입니다.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="future" class="page">
+      <div class="section-head">
+        <h2>업데이트 예정</h2>
+        <p>추후 데이터와 모델을 보강하여 분석 신뢰도와 사용자 경험을 개선할 수 있습니다.</p>
+      </div>
+      <div class="grid three" id="futureCards"></div>
+    </section>
+  </main>
+
+  <footer>
+    공공데이터 기반 분석용 대시보드 · 공식 사고위험등급 아님 · assumed/limited
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
