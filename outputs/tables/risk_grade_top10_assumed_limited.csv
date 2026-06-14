@@ -1,0 +1,11 @@
+﻿sigungu_code,region_name,risk_grade_assumed,prob_low,prob_medium,prob_high,predicted_risk_grade_assumed,assumption_status
+22010,대구광역시 중구,high,2.6887826e-18,2.0485036e-08,1.0,high,assumed_limited_current_risk_grade
+21050,부산광역시 부산진구,high,1.4399283e-23,2.897475e-10,1.0,high,assumed_limited_current_risk_grade
+21010,부산광역시 중구,high,2.5999615e-25,3.9179347e-11,1.0,high,assumed_limited_current_risk_grade
+31240,경기도 화성시,high,0.0,0.0,1.0,high,assumed_limited_current_risk_grade
+31051,경기도 부천시 원미구,high,2.265497e-16,2.589107e-07,0.99999976,high,assumed_limited_current_risk_grade
+11060,서울특별시 동대문구,high,4.267831e-17,3.4696902e-07,0.99999964,high,assumed_limited_current_risk_grade
+22070,대구광역시 달서구,high,3.2627114e-17,3.2823027e-07,0.99999964,high,assumed_limited_current_risk_grade
+11070,서울특별시 중랑구,high,9.961228e-16,1.4466696e-06,0.99999857,high,assumed_limited_current_risk_grade
+22030,대구광역시 서구,high,1.1040179e-14,1.3992334e-06,0.99999857,high,assumed_limited_current_risk_grade
+11090,서울특별시 강북구,high,3.9798444e-15,1.9347954e-06,0.9999981,high,assumed_limited_current_risk_grade

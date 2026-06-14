@@ -1,0 +1,42 @@
+# Local runtime and secrets
+.venv/
+.runtime/
+.env
+.env.*
+.streamlit/secrets.toml
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Raw, inbox, interim, processed, model, and log artifacts are not for GitHub
+data/*
+!data/04_model_input/
+data/04_model_input/*
+!data/04_model_input/sigungu_current_risk_grade_model_input.csv
+
+models/
+logs/
+
+# Keep only the dashboard output artifacts needed by Streamlit
+outputs/*
+!outputs/tables/
+outputs/tables/*
+!outputs/tables/model_metrics.csv
+!outputs/tables/risk_grade_top10_assumed_limited.csv
+!outputs/tables/target_definition_assumed_limited.md
+!outputs/tables/current_risk_model_limitations.md
+
+!outputs/figures/
+outputs/figures/*
+!outputs/figures/confusion_matrix.png
+
+!outputs/maps/
+outputs/maps/*
+!outputs/maps/observed_hotspot_map.html
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

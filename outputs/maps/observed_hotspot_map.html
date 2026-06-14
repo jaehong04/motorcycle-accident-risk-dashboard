@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+<head>
+    
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://netdna.bootstrapcdn.com/bootstrap/3.0.0/css/bootstrap-glyphicons.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.0/css/all.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/python-visualization/folium/folium/templates/leaflet.awesome.rotate.min.css"/>
+    
+            <meta name="viewport" content="width=device-width,
+                initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+            <style>
+                #map_835379220b1e4d170c8c2c666e264abb {
+                    position: relative;
+                    width: 100.0%;
+                    height: 100.0%;
+                    left: 0.0%;
+                    top: 0.0%;
+                }
+                .leaflet-container { font-size: 1rem; }
+            </style>
+
+            <style>html, body {
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            </style>
+
+            <style>#map {
+                position:absolute;
+                top:0;
+                bottom:0;
+                right:0;
+                left:0;
+                }
+            </style>
+
+            <script>
+                L_NO_TOUCH = false;
+                L_DISABLE_3D = false;
+            </script>
+
+        
+</head>
+<body>
+    
+    
+            <div class="folium-map" id="map_835379220b1e4d170c8c2c666e264abb" ></div>
+        
+</body>
+<script>
+    
+    
+            var map_835379220b1e4d170c8c2c666e264abb = L.map(
+                "map_835379220b1e4d170c8c2c666e264abb",
+                {
+                    center: [37.3969668265415, 127.08525553102649],
+                    crs: L.CRS.EPSG3857,
+                    ...{
+  "zoom": 7,
+  "zoomControl": true,
+  "preferCanvas": false,
+}
+
+                }
+            );
+
+            
+
+        
+    
+            var tile_layer_9ff25bf523f449f5e68ad180a7f51f87 = L.tileLayer(
+                "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+                {
+  "minZoom": 0,
+  "maxZoom": 20,
+  "maxNativeZoom": 20,
+  "noWrap": false,
+  "attribution": "\u0026copy; \u003ca href=\"https://www.openstreetmap.org/copyright\"\u003eOpenStreetMap\u003c/a\u003e contributors \u0026copy; \u003ca href=\"https://carto.com/attributions\"\u003eCARTO\u003c/a\u003e",
+  "subdomains": "abcd",
+  "detectRetina": false,
+  "tms": false,
+  "opacity": 1,
+}
+
+            );
+        
+    
+            tile_layer_9ff25bf523f449f5e68ad180a7f51f87.addTo(map_835379220b1e4d170c8c2c666e264abb);
+        
+    
+            var circle_marker_7dcaf5921a280d09607c63e450e360df = L.circleMarker(
+                [37.4842819, 126.92976122],
+                {"bubblingMouseEvents": true, "color": "#b00020", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#b00020", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 6, "stroke": true, "weight": 3}
+            ).addTo(map_835379220b1e4d170c8c2c666e264abb);
+        
+    
+            circle_marker_7dcaf5921a280d09607c63e450e360df.bindTooltip(
+                `<div>
+                     서울특별시 관악구1 / accidents=44 / status=observed
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_0243ba95e395640d6fbcd6c69c5a477e = L.circleMarker(
+                [35.15750982, 129.05474986],
+                {"bubblingMouseEvents": true, "color": "#b00020", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#b00020", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 6, "stroke": true, "weight": 3}
+            ).addTo(map_835379220b1e4d170c8c2c666e264abb);
+        
+    
+            circle_marker_0243ba95e395640d6fbcd6c69c5a477e.bindTooltip(
+                `<div>
+                     부산광역시 부산진구1 / accidents=43 / status=observed
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_dcc5e8619bbccb7eee05091f87b28f8d = L.circleMarker(
+                [37.57302201, 127.01564355],
+                {"bubblingMouseEvents": true, "color": "#b00020", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#b00020", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 6, "stroke": true, "weight": 3}
+            ).addTo(map_835379220b1e4d170c8c2c666e264abb);
+        
+    
+            circle_marker_dcc5e8619bbccb7eee05091f87b28f8d.bindTooltip(
+                `<div>
+                     서울특별시 종로구1 / accidents=43 / status=observed
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_ecc3f36e6d4b4cbd6395b78399005dcf = L.circleMarker(
+                [35.15773239, 129.05915647],
+                {"bubblingMouseEvents": true, "color": "#b00020", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#b00020", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 6, "stroke": true, "weight": 3}
+            ).addTo(map_835379220b1e4d170c8c2c666e264abb);
+        
+    
+            circle_marker_ecc3f36e6d4b4cbd6395b78399005dcf.bindTooltip(
+                `<div>
+                     부산광역시 부산진구2 / accidents=40 / status=observed
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_1b1f26427a7c1a83670fcb05e33ece86 = L.circleMarker(
+                [37.6345634, 127.0232924],
+                {"bubblingMouseEvents": true, "color": "#b00020", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#b00020", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 6, "stroke": true, "weight": 3}
+            ).addTo(map_835379220b1e4d170c8c2c666e264abb);
+        
+    
+            circle_marker_1b1f26427a7c1a83670fcb05e33ece86.bindTooltip(
+                `<div>
+                     서울특별시 강북구1 / accidents=39 / status=observed
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_4b23dc0d7410ac840abeafd2bebe64d8 = L.circleMarker(
+                [37.60402835, 127.02542144],
+                {"bubblingMouseEvents": true, "color": "#b00020", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#b00020", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 6, "stroke": true, "weight": 3}
+            ).addTo(map_835379220b1e4d170c8c2c666e264abb);
+        
+    
+            circle_marker_4b23dc0d7410ac840abeafd2bebe64d8.bindTooltip(
+                `<div>
+                     서울특별시 성북구1 / accidents=39 / status=observed
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_24b744c7f0274d2ee20871b1424ec205 = L.circleMarker(
+                [35.18604807, 129.08157383],
+                {"bubblingMouseEvents": true, "color": "#b00020", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#b00020", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 6, "stroke": true, "weight": 3}
+            ).addTo(map_835379220b1e4d170c8c2c666e264abb);
+        
+    
+            circle_marker_24b744c7f0274d2ee20871b1424ec205.bindTooltip(
+                `<div>
+                     부산광역시 연제구1 / accidents=36 / status=observed
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_285d4a6130a756ec18c7f89b6adddb1f = L.circleMarker(
+                [37.6170391, 127.02960749],
+                {"bubblingMouseEvents": true, "color": "#b00020", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#b00020", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 6, "stroke": true, "weight": 3}
+            ).addTo(map_835379220b1e4d170c8c2c666e264abb);
+        
+    
+            circle_marker_285d4a6130a756ec18c7f89b6adddb1f.bindTooltip(
+                `<div>
+                     서울특별시 강북구2 / accidents=35 / status=observed
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_36e9c2958463c3a8f8d8166cff6a5f23 = L.circleMarker(
+                [37.5302383, 126.84755186],
+                {"bubblingMouseEvents": true, "color": "#b00020", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#b00020", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 6, "stroke": true, "weight": 3}
+            ).addTo(map_835379220b1e4d170c8c2c666e264abb);
+        
+    
+            circle_marker_36e9c2958463c3a8f8d8166cff6a5f23.bindTooltip(
+                `<div>
+                     서울특별시 강서구1 / accidents=35 / status=observed
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_ed9840fdc21f098a35efc4a3f915b644 = L.circleMarker(
+                [37.48673277, 126.77691095],
+                {"bubblingMouseEvents": true, "color": "#b00020", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#b00020", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 6, "stroke": true, "weight": 3}
+            ).addTo(map_835379220b1e4d170c8c2c666e264abb);
+        
+    
+            circle_marker_ed9840fdc21f098a35efc4a3f915b644.bindTooltip(
+                `<div>
+                     경기도 부천시1 / accidents=34 / status=observed
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+</script>
+</html>

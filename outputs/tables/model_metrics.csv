@@ -1,0 +1,3 @@
+﻿model_type,train_accuracy,validation_accuracy,train_loss,validation_loss,epochs_ran,feature_columns,label_order,assumption_status
+baseline,0.8670212765957447,0.8253968253968254,0.42776334285736084,0.5205666422843933,100,"['population', 'active_registration_count', 'motorcycles_per_1000_population', 'accidents_per_1000_registered_motorcycles', 'hotspots_per_1000_registered_motorcycles']","['low', 'medium', 'high']",assumed_limited_current_risk_grade
+advanced,0.973404255319149,0.9047619047619048,0.10121560841798782,0.2110777497291565,42,"['population', 'active_registration_count', 'motorcycles_per_1000_population', 'accidents_per_1000_registered_motorcycles', 'hotspots_per_1000_registered_motorcycles']","['low', 'medium', 'high']",assumed_limited_current_risk_grade
