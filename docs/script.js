@@ -9,7 +9,7 @@ let top10Rows = [];
 let metricsRows = [];
 
 document.addEventListener("DOMContentLoaded", async () => {
-  setupTabs();
+  setupNavigation();
 
   try {
     const [modelInput, top10, metrics] = await Promise.all([
@@ -32,15 +32,44 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 });
 
-function setupTabs() {
-  document.querySelectorAll(".tab").forEach((button) => {
+function setupNavigation() {
+  const buttons = [...document.querySelectorAll(".tab")];
+  const sections = buttons
+    .map((button) => document.getElementById(button.dataset.target))
+    .filter(Boolean);
+
+  function setActive(targetId) {
+    buttons.forEach((button) => {
+      button.classList.toggle("active", button.dataset.target === targetId);
+    });
+  }
+
+  buttons.forEach((button) => {
     button.addEventListener("click", () => {
-      document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
-      button.classList.add("active");
-      document.getElementById(button.dataset.target).classList.add("active");
+      const target = document.getElementById(button.dataset.target);
+      if (!target) return;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      setActive(button.dataset.target);
     });
   });
+
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+
+      if (visible?.target?.id) {
+        setActive(visible.target.id);
+      }
+    }, {
+      root: null,
+      rootMargin: "-24% 0px -60% 0px",
+      threshold: [0.05, 0.15, 0.3]
+    });
+
+    sections.forEach((section) => observer.observe(section));
+  }
 }
 
 function loadCsv(path) {
@@ -66,8 +95,7 @@ function normalizeRows(rows) {
     next.__region = region;
     next.__sido = findValue(next, ["sido", "시도"]) || sido;
     next.__sigungu = findValue(next, ["sigungu", "시군구"]) || sigungu;
-    next.__grade = gradeKo(findValue(next, ["risk_grade", "predicted_risk_grade_assumed", "target_grade", "위험등급"]));
-    next.__probHigh = toNumber(findValue(next, ["prob_high", "high_probability", "high 확률"]));
+    next.__grade = gradeKo(findValue(next, ["risk_grade_assumed", "risk_grade", "predicted_risk_grade_assumed", "target_grade", "위험등급"]));
     return next;
   });
 }
@@ -89,16 +117,19 @@ function splitRegion(region) {
 }
 
 function gradeKo(value) {
-  const v = String(value || "").toLowerCase();
-  if (v.includes("high") || v.includes("높")) return "높음";
-  if (v.includes("medium") || v.includes("보통") || v.includes("mid")) return "보통";
-  if (v.includes("low") || v.includes("낮")) return "낮음";
-  return value || "미확인";
+  if (value === null || value === undefined || value === "") return "-";
+  const raw = String(value).trim();
+  const v = raw.toLowerCase();
+
+  if (v === "2" || v.includes("high") || v.includes("높")) return "높음";
+  if (v === "1" || v.includes("medium") || v.includes("보통") || v.includes("mid")) return "보통";
+  if (v === "0" || v.includes("low") || v.includes("낮")) return "낮음";
+  return "-";
 }
 
 function gradeBadge(value) {
   const ko = gradeKo(value);
-  const cls = ko === "높음" ? "badge-high" : ko === "보통" ? "badge-medium" : "badge-low";
+  const cls = ko === "높음" ? "badge-high" : ko === "보통" ? "badge-medium" : ko === "낮음" ? "badge-low" : "badge-unknown";
   return `<span class="badge ${cls}">${escapeHtml(ko)}</span>`;
 }
 
@@ -152,25 +183,76 @@ function renderTable(targetId, rows, columns) {
 }
 
 function renderTop10() {
-  const source = top10Rows.length ? top10Rows : modelRows;
-  const rows = [...source]
-    .sort((a, b) => (b.__probHigh ?? 0) - (a.__probHigh ?? 0))
+  const grouped = new Map();
+
+  modelRows.forEach((row) => {
+    const sido = row.__sido || "미확인";
+    const grade = gradeKo(findValue(row, [
+      "risk_grade_assumed",
+      "risk_grade",
+      "predicted_risk_grade_assumed",
+      "target_grade",
+      "위험등급"
+    ]));
+
+    if (!grouped.has(sido)) {
+      grouped.set(sido, {
+        sido,
+        totalCount: 0,
+        dangerCount: 0
+      });
+    }
+
+    const item = grouped.get(sido);
+    item.totalCount += 1;
+
+    if (grade === "높음") {
+      item.dangerCount += 1;
+    }
+  });
+
+  const rows = Array.from(grouped.values())
+    .map((item) => {
+      const dangerRatio = item.totalCount ? item.dangerCount / item.totalCount : 0;
+
+      return {
+        ...item,
+        dangerRatio,
+        description:
+          dangerRatio === 1
+            ? "모든 지역이 위험지역"
+            : dangerRatio >= 0.7
+              ? "대부분 위험지역"
+              : dangerRatio >= 0.5
+                ? "절반 이상 위험지역"
+                : dangerRatio >= 0.3
+                  ? "일부 지역 위험 높음"
+                  : dangerRatio >= 0.1
+                    ? "위험지역 일부 포함"
+                    : "위험지역 비중 낮음"
+      };
+    })
+    .sort((a, b) =>
+      b.dangerRatio - a.dangerRatio ||
+      b.dangerCount - a.dangerCount
+    )
     .slice(0, 10)
-    .map((row, idx) => ({ ...row, __rank: idx + 1 }));
+    .map((row, index) => ({
+      ...row,
+      rank: index + 1
+    }));
 
   const columns = [
-    { label: "순위", render: (r) => r.__rank },
-    { label: "시도", render: (r) => escapeHtml(r.__sido) },
-    { label: "시군구", render: (r) => escapeHtml(r.__sigungu) },
-    { label: "위험등급", render: (r) => gradeBadge(r.__grade) },
-    { label: "high 확률", render: (r) => formatPercent(r.__probHigh) },
-    { label: "인구", render: (r) => formatMaybeNumber(findValue(r, ["population", "population_total", "인구"])) },
-    { label: "이륜차 등록대수", render: (r) => formatMaybeNumber(findValue(r, ["registered_motorcycles", "motorcycle_count", "이륜차 등록대수"])) },
-    { label: "인구 1천 명당 이륜차", render: (r) => formatMaybeNumber(findValue(r, ["motorcycles_per_1000_population", "motorcycle_per_1000_population", "인구 1천 명당 이륜차"])) },
-    { label: "이륜차 1천 대당 사고지표", render: (r) => formatMaybeNumber(findValue(r, ["severity_score_per_1000_registered_motorcycles", "risk_per_1000_motorcycles", "이륜차 1천 대당 사고지표"])) }
+    { label: "순위", render: (r) => r.rank },
+    { label: "시도", render: (r) => escapeHtml(r.sido) },
+    { label: "분석", render: (r) => `${formatNumber(r.totalCount, 0)}개` },
+    { label: "위험", render: (r) => `${formatNumber(r.dangerCount, 0)}개` },
+    { label: "비율", render: (r) => `${formatNumber(r.dangerRatio * 100, 1)}%` },
+    { label: "해석", render: (r) => escapeHtml(r.description) }
   ];
 
   renderTable("top10Table", rows, columns);
+  renderRankMap(rows);
 }
 
 function setupLookup() {
@@ -180,6 +262,9 @@ function setupLookup() {
 
   const sidos = [...new Set(modelRows.map((r) => r.__sido).filter(Boolean))].sort();
   sidoSelect.innerHTML = sidos.map((sido) => `<option value="${escapeHtml(sido)}">${escapeHtml(sido)}</option>`).join("");
+  if (sidos.includes("서울특별시")) {
+  sidoSelect.value = "서울특별시";
+  }
 
   function updateSigunguOptions() {
     const selectedSido = sidoSelect.value;
@@ -216,16 +301,194 @@ function setupLookup() {
   updateView();
 }
 
+const POPULATION_KEYS = [
+  "population",
+  "population_total",
+  "인구"
+];
+
+const MOTORCYCLE_COUNT_KEYS = [
+  "active_registration_count",
+  "registered_motorcycles",
+  "motorcycle_count",
+  "이륜차 등록대수",
+  "이륜차 등록수"
+];
+
+const COMPOSITE_RISK_COMPONENTS = [
+  {
+    name: "severity",
+    weight: 0.6,
+    keys: ["severity_score_per_1000_registered_motorcycles"]
+  },
+  {
+    name: "registration_rate",
+    weight: 0.25,
+    keys: ["registration_rate", "motorcycles_per_1000_population", "인구 대비 이륜차 등록률"]
+  },
+  {
+    name: "active_registration_count",
+    weight: 0.15,
+    keys: ["active_registration_count", "motorcycle_count", "이륜차 등록대수"]
+  }
+];
+
+let riskIndexSourceCache = null;
+
+function findExistingColumn(preferredKey) {
+  const firstRow = modelRows[0] || {};
+  const keys = Object.keys(firstRow);
+  if (keys.includes(preferredKey)) return preferredKey;
+
+  const normalizedPreferred = preferredKey.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!normalizedPreferred) return null;
+
+  return keys.find((key) => key.toLowerCase().replace(/[^a-z0-9]/g, "") === normalizedPreferred) || null;
+}
+
+function numericValuesForColumn(key) {
+  return modelRows
+    .map((row) => toNumber(row[key]))
+    .filter((value) => value !== null);
+}
+
+function statsForColumn(key) {
+  const values = numericValuesForColumn(key);
+  if (!values.length) return null;
+
+  return {
+    key,
+    sortedValues: [...values].sort((a, b) => a - b)
+  };
+}
+
+function componentSource(component) {
+  for (const candidate of component.keys) {
+    const key = findExistingColumn(candidate);
+    const stats = key ? statsForColumn(key) : null;
+    if (stats) return { ...component, stats };
+  }
+  return null;
+}
+
+function getRiskIndexSource() {
+  if (riskIndexSourceCache) return riskIndexSourceCache;
+
+  if (modelRows[0]) {
+    console.log("model input columns", Object.keys(modelRows[0]));
+  }
+
+  const components = COMPOSITE_RISK_COMPONENTS
+    .map(componentSource)
+    .filter(Boolean);
+
+  const requiredNames = COMPOSITE_RISK_COMPONENTS.map((component) => component.name);
+  const foundNames = components.map((component) => component.name);
+  const missingNames = requiredNames.filter((name) => !foundNames.includes(name));
+
+  if (missingNames.length) {
+    console.warn("composite relative risk components missing", missingNames);
+    riskIndexSourceCache = { type: "unavailable" };
+    return riskIndexSourceCache;
+  }
+
+  console.log("composite relative risk columns", components.map((component) => `${component.name}:${component.stats.key}`));
+  riskIndexSourceCache = { type: "composite_percentile", components };
+  return riskIndexSourceCache;
+}
+
+function percentileIndex(value, stats) {
+  const score = toNumber(value);
+  if (score === null || !stats || !stats.sortedValues.length) return null;
+
+  const denominator = stats.sortedValues.length - 1;
+  if (denominator <= 0) return 100;
+
+  const lowerCount = stats.sortedValues.filter((candidate) => candidate < score).length;
+  return Math.max(0, Math.min(100, (lowerCount / denominator) * 100));
+}
+
+function riskIndexValue(row, source = getRiskIndexSource()) {
+  if (!source || source.type === "unavailable") return null;
+
+  let weightedSum = 0;
+  let usedWeight = 0;
+
+  source.components.forEach((component) => {
+    const percentile = percentileIndex(row[component.stats.key], component.stats);
+    if (percentile !== null) {
+      weightedSum += percentile * component.weight;
+      usedWeight += component.weight;
+    }
+  });
+
+  if (!usedWeight) return null;
+  return Math.round(weightedSum / usedWeight);
+}
+
+function riskIndexLabelFromValue(value) {
+  return value === null ? "-" : `${value} / 100`;
+}
+function gradeFromRiskIndex(value) {
+  if (value === null) return "-";
+  if (value >= 70) return "높음";
+  if (value >= 30) return "보통";
+  return "낮음";
+}
+
+function riskIndexLabel(row, source = getRiskIndexSource()) {
+  return riskIndexLabelFromValue(riskIndexValue(row, source));
+}
+function registrationRate(row) {
+  const population = toNumber(findValue(row, POPULATION_KEYS));
+  const motorcycles = toNumber(findValue(row, MOTORCYCLE_COUNT_KEYS));
+
+  if (!population || motorcycles === null) return "-";
+
+  return `${((motorcycles / population) * 100).toFixed(2)}%`;
+}
+
+function lookupDisplay(row, riskSource = getRiskIndexSource()) {
+  const riskValue = riskIndexValue(row, riskSource);
+  return {
+    sigungu: row.__sigungu || "-",
+    grade: gradeFromRiskIndex(riskValue),
+    population: formatMaybeNumber(findValue(row, POPULATION_KEYS)),
+    motorcycles: formatMaybeNumber(findValue(row, MOTORCYCLE_COUNT_KEYS)),
+    registrationRate: registrationRate(row),
+    riskIndex: riskIndexLabelFromValue(riskValue)
+  };
+}
+
 function renderRegionTable(rows) {
+  const riskSource = getRiskIndexSource();
   const columns = [
-    { label: "시군구", render: (r) => escapeHtml(r.__sigungu) },
-    { label: "위험등급", render: (r) => gradeBadge(r.__grade) },
-    { label: "인구", render: (r) => formatMaybeNumber(findValue(r, ["population", "population_total", "인구"])) },
-    { label: "이륜차 등록대수", render: (r) => formatMaybeNumber(findValue(r, ["registered_motorcycles", "motorcycle_count", "이륜차 등록대수"])) },
-    { label: "인구 1천 명당 이륜차", render: (r) => formatMaybeNumber(findValue(r, ["motorcycles_per_1000_population", "motorcycle_per_1000_population", "인구 1천 명당 이륜차"])) },
-    { label: "이륜차 1천 대당 사고지표", render: (r) => formatMaybeNumber(findValue(r, ["severity_score_per_1000_registered_motorcycles", "risk_per_1000_motorcycles", "이륜차 1천 대당 사고지표"])) },
-    { label: "high 확률", render: (r) => formatPercent(r.__probHigh) }
+    {
+      label: "시군구",
+      render: (row) => escapeHtml(lookupDisplay(row, riskSource).sigungu)
+    },
+    {
+      label: "위험등급",
+      render: (row) => gradeBadge(lookupDisplay(row, riskSource).grade)
+    },
+    {
+      label: "인구",
+      render: (row) => lookupDisplay(row, riskSource).population
+    },
+    {
+      label: "이륜차 등록대수",
+      render: (row) => lookupDisplay(row, riskSource).motorcycles
+    },
+    {
+      label: "인구 대비 이륜차 등록률",
+      render: (row) => lookupDisplay(row, riskSource).registrationRate
+    },
+    {
+      label: "상대 위험지수",
+      render: (row) => lookupDisplay(row, riskSource).riskIndex
+    }
   ];
+
   renderTable("regionTable", rows, columns);
 }
 
@@ -240,20 +503,17 @@ function renderDetailCards(row) {
     return;
   }
 
-  const avgMotorcycles = average(modelRows.map((r) => toNumber(findValue(r, ["motorcycles_per_1000_population", "motorcycle_per_1000_population", "인구 1천 명당 이륜차"]))).filter((v) => v !== null));
-  const selectedMotorcycles = toNumber(findValue(row, ["motorcycles_per_1000_population", "motorcycle_per_1000_population", "인구 1천 명당 이륜차"]));
+  const display = lookupDisplay(row);
 
   target.innerHTML = [
-    metric("위험등급", gradeBadge(row.__grade), `${row.__sido} ${row.__sigungu}`),
-    metric("인구", formatMaybeNumber(findValue(row, ["population", "population_total", "인구"]))),
-    metric("이륜차 등록대수", formatMaybeNumber(findValue(row, ["registered_motorcycles", "motorcycle_count", "이륜차 등록대수"]))),
-    metric("high 확률", formatPercent(row.__probHigh)),
-    metric("인구 1천 명당 이륜차", formatMaybeNumber(selectedMotorcycles), avgMotorcycles ? `전국 평균 ${formatNumber(avgMotorcycles, 2)}` : ""),
-    metric("이륜차 1천 대당 사고지표", formatMaybeNumber(findValue(row, ["severity_score_per_1000_registered_motorcycles", "risk_per_1000_motorcycles", "이륜차 1천 대당 사고지표"]))),
-    metric("이륜차 1천 대당 hotspot", formatMaybeNumber(findValue(row, ["hotspots_per_1000_registered_motorcycles", "hotspot_per_1000_motorcycles", "이륜차 1천 대당 hotspot"]))),
+    metric("시군구", escapeHtml(display.sigungu), row.__sido || ""),
+    metric("위험등급", gradeBadge(display.grade), "분석용 파생 등급"),
+    metric("인구", display.population),
+    metric("이륜차 등록대수", display.motorcycles),
+    metric("인구 대비 이륜차 등록률", display.registrationRate),
+    metric("상대 위험지수", display.riskIndex, "전국 시군구 기준 상대 백분위")
   ].join("");
 }
-
 function average(values) {
   if (!values.length) return null;
   return values.reduce((a, b) => a + b, 0) / values.length;
@@ -261,35 +521,52 @@ function average(values) {
 
 function renderModelMetrics() {
   const tableRows = metricsRows.map((row) => ({ ...row }));
-  const metricKeys = Object.keys(tableRows[0] || {});
+  const advanced = tableRows.find((row) => String(findValue(row, ["model_type", "model", "model_name", "모델"])).toLowerCase().includes("advanced")) || tableRows[tableRows.length - 1] || {};
+  const baseline = tableRows.find((row) => String(findValue(row, ["model_type", "model", "model_name", "모델"])).toLowerCase().includes("baseline")) || tableRows[0] || {};
 
-  const columns = metricKeys.map((key) => ({
-    label: metricLabel(key),
-    render: (r) => formatMetricValue(key, r[key])
-  }));
-  renderTable("modelMetricsTable", tableRows, columns);
+  const baselineAccuracy = findValue(baseline, ["validation_accuracy", "val_accuracy", "Validation Accuracy"]);
+  const advancedAccuracy = findValue(advanced, ["validation_accuracy", "val_accuracy", "Validation Accuracy"]);
+  const baselineLoss = findValue(baseline, ["validation_loss", "val_loss", "Validation Loss"]);
+  const advancedLoss = findValue(advanced, ["validation_loss", "val_loss", "Validation Loss"]);
 
-  const advanced = tableRows.find((r) => String(findValue(r, ["model", "model_name", "모델"])).toLowerCase().includes("advanced")) || tableRows[tableRows.length - 1] || {};
-  const baseline = tableRows.find((r) => String(findValue(r, ["model", "model_name", "모델"])).toLowerCase().includes("baseline")) || tableRows[0] || {};
+  const metricTarget = document.getElementById("metricCards");
+  if (metricTarget) {
+    metricTarget.innerHTML = [
+      modelMetric("Advanced Accuracy", formatMetricValue("validation_accuracy", advancedAccuracy), "검증 정확도"),
+      modelMetric("Advanced Loss", formatMetricValue("validation_loss", advancedLoss), "검증 손실", "loss")
+    ].join("");
+  }
 
-  document.getElementById("metricCards").innerHTML = [
-    metric("Baseline Validation Accuracy", formatMetricValue("validation_accuracy", findValue(baseline, ["validation_accuracy", "val_accuracy", "Validation Accuracy"]))),
-    metric("Advanced Validation Accuracy", formatMetricValue("validation_accuracy", findValue(advanced, ["validation_accuracy", "val_accuracy", "Validation Accuracy"]))),
-    metric("Baseline Validation Loss", formatMetricValue("validation_loss", findValue(baseline, ["validation_loss", "val_loss", "Validation Loss"]))),
-    metric("Advanced Validation Loss", formatMetricValue("validation_loss", findValue(advanced, ["validation_loss", "val_loss", "Validation Loss"])))
-  ].join("");
+  const advancedBetterAccuracy = toNumber(advancedAccuracy) !== null && toNumber(baselineAccuracy) !== null && toNumber(advancedAccuracy) >= toNumber(baselineAccuracy);
+  const advancedBetterLoss = toNumber(advancedLoss) !== null && toNumber(baselineLoss) !== null && toNumber(advancedLoss) <= toNumber(baselineLoss);
+  const summary = advancedBetterAccuracy && advancedBetterLoss
+    ? "Advanced 모델은 Baseline보다 높은 정확도와 낮은 손실값을 보여 최종 비교 모델로 사용했습니다."
+    : "Advanced 모델은 Baseline과 함께 비교해 최종 비교 모델로 사용했습니다.";
+
+  const summaryTarget = document.getElementById("modelChoiceSummary");
+  if (summaryTarget) summaryTarget.textContent = summary;
+}
+
+function modelMetric(label, value, sub, tone = "") {
+  const toneClass = tone ? ` ${tone}` : "";
+  return `<div class="model-highlight-metric${toneClass}"><div class="model-highlight-metric__label">${escapeHtml(label)}</div><div class="model-highlight-metric__value">${value}</div><div class="model-highlight-metric__sub">${escapeHtml(sub)}</div></div>`;
 }
 
 function metricLabel(key) {
   const map = {
-    model: "모델",
-    model_name: "모델",
-    train_accuracy: "Train Accuracy",
-    validation_accuracy: "Validation Accuracy",
-    val_accuracy: "Validation Accuracy",
-    train_loss: "Train Loss",
-    validation_loss: "Validation Loss",
-    val_loss: "Validation Loss",
+    model_type: "모델 구분",
+    model: "모델 구분",
+    model_name: "모델 구분",
+    train_accuracy: "학습 정확도",
+    validation_accuracy: "검증 정확도",
+    val_accuracy: "검증 정확도",
+    train_loss: "학습 손실",
+    validation_loss: "검증 손실",
+    val_loss: "검증 손실",
+    epochs_ran: "학습 반복 횟수",
+    feature_columns: "입력 지표",
+    label_order: "분류 등급",
+    assumption_status: "분석 조건",
     selected: "선정 여부"
   };
   return map[key] || key;
@@ -298,12 +575,18 @@ function metricLabel(key) {
 function formatMetricValue(key, value) {
   const lower = String(key).toLowerCase();
   const n = toNumber(value);
-  if (n === null) return escapeHtml(value || "-");
+  if (n === null) {
+    const text = String(value || "-");
+    if (lower.includes("model")) {
+      if (text.toLowerCase().includes("baseline")) return "Baseline";
+      if (text.toLowerCase().includes("advanced")) return "Advanced";
+    }
+    return escapeHtml(text);
+  }
   if (lower.includes("accuracy")) return `${(n <= 1 ? n * 100 : n).toFixed(2)}%`;
   if (lower.includes("loss")) return n.toFixed(4);
   return formatMaybeNumber(n);
 }
-
 function renderFutureCards() {
   const items = [
     "연도별 사고 데이터 추가",
@@ -324,8 +607,82 @@ function renderFutureCards() {
 
 function showGlobalError(error) {
   const msg = `<div class="error-box"><strong>데이터 로딩 오류</strong><br>${escapeHtml(error.message)}</div>`;
-  ["top10Table", "regionTable", "modelMetricsTable"].forEach((id) => {
+  ["top10Table", "regionTable", "metricCards"].forEach((id) => {
     const target = document.getElementById(id);
     if (target) target.innerHTML = msg;
+  });
+}
+
+function renderRankMap(rows) {
+  const target = document.getElementById("rankMap");
+  if (!target || typeof L === "undefined") return;
+
+  target.innerHTML = "";
+
+  const sidoCoords = {
+    "서울특별시": [37.5665, 126.9780],
+    "부산광역시": [35.1796, 129.0756],
+    "대구광역시": [35.8714, 128.6014],
+    "인천광역시": [37.4563, 126.7052],
+    "광주광역시": [35.1595, 126.8526],
+    "대전광역시": [36.3504, 127.3845],
+    "울산광역시": [35.5384, 129.3114],
+    "세종특별자치시": [36.4800, 127.2890],
+    "경기도": [37.4138, 127.5183],
+    "강원특별자치도": [37.8228, 128.1555],
+    "충청북도": [36.6357, 127.4913],
+    "충청남도": [36.6588, 126.6728],
+    "전북특별자치도": [35.7175, 127.1530],
+    "전라남도": [34.8161, 126.4630],
+    "경상북도": [36.4919, 128.8889],
+    "경상남도": [35.4606, 128.2132],
+    "제주특별자치도": [33.4996, 126.5312]
+  };
+
+  const map = L.map("rankMap", {
+    scrollWheelZoom: false
+  }).setView([36.3, 127.8], 7);
+
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+    subdomains: "abcd",
+    maxZoom: 19
+  }).addTo(map);
+
+  rows.forEach((row) => {
+    const coords = sidoCoords[row.sido];
+    if (!coords) return;
+
+    const rankColors = {
+      1: { bg: "#7f0000", text: "#ffffff" },
+      2: { bg: "#d00000", text: "#ffffff" },
+      3: { bg: "#ff4500", text: "#ffffff" },
+      4: { bg: "#ff8c00", text: "#ffffff" },
+      5: { bg: "#ffc107", text: "#111827" },
+      6: { bg: "#c6d600", text: "#111827" },
+      7: { bg: "#7cb342", text: "#ffffff" },
+      8: { bg: "#00a676", text: "#ffffff" },
+      9: { bg: "#008cba", text: "#ffffff" },
+      10: { bg: "#3f51b5", text: "#ffffff" }
+    };
+
+    const color = rankColors[row.rank] || { bg: "#64748b", text: "#ffffff" };
+
+    const icon = L.divIcon({
+      className: "",
+      html: `<div class="rank-marker" style="background:${color.bg}; color:${color.text};">${row.rank}</div>`,
+      iconSize: [34, 34],
+      iconAnchor: [17, 17]
+    });
+
+    L.marker(coords, { icon })
+      .addTo(map)
+      .bindPopup(`
+        <strong>${row.rank}위 ${row.sido}</strong><br>
+        분석 지역: ${formatNumber(row.totalCount, 0)}개<br>
+        위험지역: ${formatNumber(row.dangerCount, 0)}개<br>
+        위험지역 비율: ${formatNumber(row.dangerRatio * 100, 1)}%<br>
+        해석: ${escapeHtml(row.description)}
+      `);
   });
 }

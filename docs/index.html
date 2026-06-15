@@ -3,29 +3,31 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>대한민국 시군구별 이륜차 사고 위험등급 대시보드</title>
-  <link rel="stylesheet" href="style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <title>대한민국 이륜차 사고 위험지역 분석</title>
+<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
   <header class="hero">
     <div class="hero__inner">
       <p class="eyebrow">Public Data · Motorcycle Accident Risk</p>
-      <h1>대한민국 시군구별 이륜차 사고 위험등급 대시보드</h1>
+      <h1>대한민국 이륜차 사고 위험지역 분석</h1>
       <p class="hero__desc">
-        공공데이터를 시군구 단위로 통합하여 이륜차 사고 위험등급을 분석하고,
-        지도·지역 조회·모델 성능을 한 화면에서 확인할 수 있는 정적 HTML 대시보드입니다.
+       전국 공공데이터 기반 시군구별 이륜차 사고 위험지역 분석<br>
+        지도와 지역 조회를 통해 위험등급, 등록 현황, 인구 기반 지표를 한눈에 확인
       </p>
       <div class="notice">
-        본 결과는 공식 사고위험등급이 아닙니다. 공공데이터 기반 assumed/limited 분석용 파생 위험등급입니다.
+        본 결과는 공식 사고위험지역 지정 자료가 아니며, 수집한 공공데이터를 바탕으로 생성한 분석용 결과입니다.
       </div>
     </div>
   </header>
 
   <nav class="tabs" aria-label="대시보드 메뉴">
     <button class="tab active" data-target="map">지도</button>
-    <button class="tab" data-target="lookup">시군구 조회</button>
-    <button class="tab" data-target="model">모델 성능</button>
+    <button class="tab" data-target="lookup">지역별 조회</button>
+    <button class="tab" data-target="model">모델·흐름</button>
     <button class="tab" data-target="conclusion">결론</button>
     <button class="tab" data-target="future">업데이트 예정</button>
   </nav>
@@ -37,36 +39,154 @@
         <p>전국 시군구별 이륜차 사고 위험등급 및 사고다발지역 분포를 지도에서 확인할 수 있습니다.</p>
       </div>
 
-      <div class="card">
-        <div class="card-title">사고다발지역 지도</div>
-        <iframe id="mapFrame" title="관측 사고다발지역 지도" src="outputs/maps/observed_hotspot_map.html"></iframe>
-        <p class="caption">지도 파일이 표시되지 않으면 <code>outputs/maps/observed_hotspot_map.html</code> 경로가 HTML 사이트 폴더 안에 있는지 확인하세요.</p>
-      </div>
+<div class="card">
+  <div class="card-title">시도별 위험지역 순위 지도</div>
+  <div id="rankMap"></div>
+  <p class="caption">
+    각 시도에 포함된 시군구 중 위험지역으로 분류된 비율을 기준으로 1위부터 10위까지 표시했습니다.
+    숫자 마커는 순위를 의미하며, 배경지도는 OpenStreetMap 및 CARTO 타일을 사용했습니다.
+  </p>
+</div>
 
       <div class="grid two">
         <div class="card">
-          <div class="card-title">위험등급 Top10</div>
-          <p class="caption">선정 모델의 high 등급 확률과 파생 위험등급을 기준으로 상위 지역을 정리한 표입니다.</p>
+          <div class="card-title">지역별 위험등급 Top10</div>
+          <p class="caption">
+            각 시도에 포함된 시군구 중 모델이 ‘높음’으로 분류한 지역의 비율을 기준으로 정렬한 표입니다.
+          </p>
+          <p class="caption">
+            분석 지역은 해당 시도에서 분석에 포함된 시군구 수이며, 위험지역은 그중 위험 수준이 ‘높음’으로 분류된 시군구 수입니다.
+          </p>
           <div id="top10Table"></div>
         </div>
-        <div class="card">
-          <div class="card-title">데이터 출처</div>
-          <table class="simple-table">
-            <tbody>
-              <tr><th>사고다발지역 / 교통사고 관련 데이터</th><td>도로교통공단 공공데이터</td></tr>
-              <tr><th>행정구역 경계 및 코드</th><td>SGIS 행정구역 경계 자료</td></tr>
-              <tr><th>주민등록 인구</th><td>행정안전부 주민등록 인구통계</td></tr>
-              <tr><th>이륜차 등록 현황</th><td>공공데이터 기반 이륜차 등록자료</td></tr>
-            </tbody>
-          </table>
-          <p class="caption">원천 데이터와 민감 식별자는 웹앱에서 표시하지 않습니다.</p>
-        </div>
+<div class="card">
+  <div class="card-title">데이터 출처 및 활용 정보</div>
+
+  <p class="caption">
+    본 분석은 여러 공공데이터를 시군구 단위로 통합하여 진행했습니다.
+  </p>
+
+  <div class="source-list">
+    <div class="source-item">
+      <div class="source-category source-category-admin">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="source-category-icon">
+          <path d="M4 21h16" />
+          <path d="M6 21V9l6-4 6 4v12" />
+          <path d="M9 21v-5h6v5" />
+          <path d="M9 11h.01" />
+          <path d="M12 11h.01" />
+          <path d="M15 11h.01" />
+        </svg>
+        <span>행정구역</span>
       </div>
+      <div class="source-text">
+        <strong>SGIS 행정구역 통계 및 경계</strong>
+        <span class="source-file-name" title="파일명: 국가데이터처_SGIS 행정구역 통계 및 경계">파일명: 국가데이터처_SGIS 행정구역 통계 및 경계</span>
+        <span class="source-desc" title="시도·시군구 단위 지역 매칭">시도·시군구 단위 지역 매칭</span>
+      </div>
+      <a class="source-link-button" href="https://www.data.go.kr/data/15129688/fileData.do" target="_blank" rel="noopener noreferrer" aria-label="바로가기">
+        <span>바로가기</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="source-link-icon">
+          <path d="M14 5h5v5" />
+          <path d="M10 14 19 5" />
+          <path d="M19 14v5H5V5h5" />
+        </svg>
+      </a>
+    </div>
+
+    <div class="source-item">
+      <div class="source-category source-category-motorcycle">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="source-category-icon">
+          <path d="M6 17a3 3 0 1 0 0 .01" />
+          <path d="M18 17a3 3 0 1 0 0 .01" />
+          <path d="M8.5 17h5l2-5h-4l-2 5" />
+          <path d="M13 9h3l2 3" />
+          <path d="M5 12h4" />
+        </svg>
+        <span>이륜차</span>
+      </div>
+      <div class="source-text">
+        <strong>이륜자동차정보 서울·경기 외</strong>
+        <span class="source-file-name" title="파일명: 국토교통부_이륜자동차정보 서울경기 외">파일명: 국토교통부_이륜자동차정보 서울경기 외</span>
+        <span class="source-desc" title="서울·경기 외 지역 이륜차 등록 규모 반영">서울·경기 외 지역 이륜차 등록 규모 반영</span>
+      </div>
+      <a class="source-link-button" href="https://www.data.go.kr/data/15152251/fileData.do" target="_blank" rel="noopener noreferrer" aria-label="바로가기">
+        <span>바로가기</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="source-link-icon">
+          <path d="M14 5h5v5" />
+          <path d="M10 14 19 5" />
+          <path d="M19 14v5H5V5h5" />
+        </svg>
+      </a>
+    </div>
+
+    <div class="source-item">
+      <div class="source-category source-category-motorcycle">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="source-category-icon">
+          <path d="M6 17a3 3 0 1 0 0 .01" />
+          <path d="M18 17a3 3 0 1 0 0 .01" />
+          <path d="M8.5 17h5l2-5h-4l-2 5" />
+          <path d="M13 9h3l2 3" />
+          <path d="M5 12h4" />
+        </svg>
+        <span>이륜차</span>
+      </div>
+      <div class="source-text">
+        <strong>이륜차정보 서울·경기</strong>
+        <span class="source-file-name" title="파일명: 국토교통부_이륜차정보 서울경기">파일명: 국토교통부_이륜차정보 서울경기</span>
+        <span class="source-desc" title="서울·경기 지역 이륜차 등록 규모 반영">서울·경기 지역 이륜차 등록 규모 반영</span>
+      </div>
+      <a class="source-link-button" href="https://www.data.go.kr/data/15155811/fileData.do" target="_blank" rel="noopener noreferrer" aria-label="바로가기">
+        <span>바로가기</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="source-link-icon">
+          <path d="M14 5h5v5" />
+          <path d="M10 14 19 5" />
+          <path d="M19 14v5H5V5h5" />
+        </svg>
+      </a>
+    </div>
+
+    <div class="source-item">
+      <div class="source-category source-category-population">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="source-category-icon">
+          <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+          <path d="M4 21a8 8 0 0 1 16 0" />
+          <path d="M5 11a3 3 0 0 0 0-6" />
+          <path d="M19 11a3 3 0 0 1 0-6" />
+        </svg>
+        <span>인구</span>
+      </div>
+      <div class="source-text">
+        <strong>주민등록 인구 및 세대현황</strong>
+        <span class="source-file-name" title="파일명: 2026_주민등록인구및세대현황">파일명: 2026_주민등록인구및세대현황</span>
+        <span class="source-desc" title="지역별 인구 규모 반영">지역별 인구 규모 반영</span>
+      </div>
+      <a class="source-link-button" href="https://jumin.mois.go.kr/statMonth.do" target="_blank" rel="noopener noreferrer" aria-label="바로가기">
+        <span>바로가기</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="source-link-icon">
+          <path d="M14 5h5v5" />
+          <path d="M10 14 19 5" />
+          <path d="M19 14v5H5V5h5" />
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  <div class="source-note">
+    원천 데이터와 민감 식별자는 웹사이트에 표시하지 않았으며,
+    분석에는 시군구 단위로 집계한 값만 사용했습니다.
+  </div>
+
+  <div class="source-warning">
+    본 결과는 공식 사고위험지역 지정 자료가 아니라,
+    수집한 공공데이터를 바탕으로 생성한 분석용 결과입니다.
+  </div>
+</div>
     </section>
 
     <section id="lookup" class="page">
       <div class="section-head">
-        <h2>시군구별 위험등급 조회</h2>
+        <h2>지역별 위험등급 조회</h2>
         <p>시도를 선택하면 해당 지역의 시군구별 위험등급 목록을 확인할 수 있고, 특정 시군구를 선택하면 상세 지표를 볼 수 있습니다.</p>
       </div>
 
@@ -90,97 +210,153 @@
       <div class="card">
         <div class="card-title">시군구 목록</div>
         <div id="regionTable"></div>
-        <p class="caption">표시된 위험등급은 target score의 3분위 기반 파생 등급이며, 공식 위험등급이 아닙니다.</p>
+        <p class="caption">종합 상대 위험지수는 사고 심각도, 이륜차 등록률, 이륜차 등록대수를 함께 고려해 전국 시군구 기준 백분위로 변환한 값입니다. 시군구 조회의 위험등급은 종합 상대 위험지수를 기준으로 낮음·보통·높음으로 구분한 결과이며, 실제 사고 발생 확률이 아닙니다.</p>
       </div>
     </section>
 
     <section id="model" class="page">
       <div class="section-head">
         <h2>모델 성능 및 해석</h2>
-        <p>시군구별 인구, 이륜차 등록대수, 이륜차 등록률, 사고 관련 파생 지표를 활용하여 위험등급을 low / medium / high로 분류하는 Keras 기반 신경망 모델입니다.</p>
+        <p>시군구별 공공데이터를 입력값으로 사용해 이륜차 사고 위험등급을 분류했습니다.</p>
       </div>
 
-      <div class="grid two">
-        <div class="card">
-          <div class="card-title">모델 구조 요약</div>
-          <p><strong>Baseline 모델</strong>은 기본적인 신경망 구조를 사용하여 위험등급 분류 가능성을 확인하기 위한 기준 모델입니다.</p>
-          <p><strong>Advanced 모델</strong>은 은닉층, 정규화, 학습 안정화 요소를 추가하여 Baseline보다 높은 분류 성능을 목표로 한 개선 모델입니다.</p>
-          <div class="badge badge-high">최종 선정 모델: Advanced</div>
+      <div class="card model-overview-card">
+        <div class="model-block">
+          <div class="model-block__title">모델 비교 흐름</div>
+          <div class="model-flow compact" aria-label="모델 흐름도">
+            <div class="flow-step"><strong>전처리 데이터</strong></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step"><strong>Baseline 모델</strong></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step"><strong>Advanced 모델</strong></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step"><strong>성능 비교</strong></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step"><strong>최종 모델 선택</strong></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step result"><strong>위험등급 분류</strong></div>
+          </div>
         </div>
-        <div class="card">
-          <div class="card-title">핵심 성능</div>
-          <div id="metricCards" class="metric-grid small"></div>
+
+        <div class="model-block model-performance-block">
+          <div class="model-block__title">핵심 성능</div>
+          <div id="metricCards" class="model-highlight-metrics"></div>
+          <div id="modelChoiceSummary" class="model-choice-summary"></div>
+        </div>
+
+        <div class="model-block">
+          <div class="model-block__title">혼동행렬</div>
+          <p class="model-block__desc">실제 위험등급과 모델 예측등급을 비교한 표입니다. 대각선 값이 클수록 모델이 해당 등급을 잘 맞춘 것입니다.</p>
+          <div class="confusion-layout">
+            <div class="confusion-table-wrap" role="region" aria-label="혼동행렬 표">
+              <div class="confusion-axis confusion-axis-top">예측 등급</div>
+              <table class="confusion-table">
+                <thead>
+                  <tr>
+                    <th class="corner-cell"></th>
+                    <th>낮음</th>
+                    <th>보통</th>
+                    <th>높음</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th>낮음</th>
+                    <td class="is-correct"><strong>23</strong><span>정확</span></td>
+                    <td><strong>1</strong><span>혼동</span></td>
+                    <td><strong>1</strong><span>혼동</span></td>
+                  </tr>
+                  <tr>
+                    <th>보통</th>
+                    <td><strong>2</strong><span>혼동</span></td>
+                    <td class="is-correct"><strong>14</strong><span>정확</span></td>
+                    <td><strong>1</strong><span>혼동</span></td>
+                  </tr>
+                  <tr>
+                    <th>높음</th>
+                    <td><strong>0</strong><span>혼동</span></td>
+                    <td><strong>1</strong><span>혼동</span></td>
+                    <td class="is-correct"><strong>20</strong><span>정확</span></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="confusion-axis confusion-axis-left">실제 등급</div>
+            </div>
+            <div class="confusion-notes">
+              <div><strong>대각선</strong><span>모델이 맞춘 예측</span></div>
+              <div><strong>대각선 밖</strong><span>잘못 예측한 경우</span></div>
+              <div><strong>목적</strong><span>어떤 등급에서 혼동이 발생하는지 확인</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="model-block">
+          <div class="model-block__title">해석 요약</div>
+          <div class="model-interpretation">
+            <div><strong>입력값</strong><span>시군구 단위 공공데이터</span></div>
+            <div><strong>출력값</strong><span>낮음·보통·높음 위험등급</span></div>
+            <div><strong>의미</strong><span>실제 사고 확률이 아닌 분석용 분류 결과</span></div>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div class="grid two">
-        <div class="card">
-          <div class="card-title">성능 비교표</div>
-          <div id="modelMetricsTable"></div>
-        </div>
-        <div class="card">
-          <div class="card-title">Confusion Matrix</div>
-          <img class="figure" src="outputs/figures/confusion_matrix.png" alt="Confusion matrix" />
-        </div>
+    <section id="implementation-flow" class="page">
+      <div class="section-head">
+        <h2>프로젝트 구현 흐름</h2>
+        <p>데이터 수집부터 웹 시각화까지의 전체 과정을 단계별로 정리했습니다.</p>
       </div>
 
-      <div class="card">
-        <div class="card-title">모델 한계</div>
-        <ul class="check-list warning">
-          <li>다음 연도 사고를 예측하는 모델이 아닙니다.</li>
-          <li>공식 사고위험등급이 아닙니다.</li>
-          <li>현재 확보된 관측 집계자료 기반 분류 결과입니다.</li>
-          <li>시군구 단위 집계이므로 개별 사고 또는 특정 지점 사고 예측은 불가능합니다.</li>
-          <li>사고다발지역 데이터는 개별 사고 1건이 아니라 사고 집중 공간 단위 정보입니다.</li>
-          <li>데이터 출처 간 코드/지역명 매칭 한계가 존재합니다.</li>
-        </ul>
+      <div class="implementation-flow">
+        <div class="implementation-step"><span>01</span><strong>데이터 수집</strong></div>
+        <div class="implementation-step"><span>02</span><strong>전처리</strong></div>
+        <div class="implementation-step"><span>03</span><strong>시군구 단위 통합</strong></div>
+        <div class="implementation-step"><span>04</span><strong>위험등급 라벨 생성</strong></div>
+        <div class="implementation-step"><span>05</span><strong>모델 학습</strong></div>
+        <div class="implementation-step"><span>06</span><strong>성능 비교</strong></div>
+        <div class="implementation-step"><span>07</span><strong>웹 시각화</strong></div>
       </div>
     </section>
 
     <section id="conclusion" class="page">
       <div class="section-head">
         <h2>결론</h2>
-        <p>공공데이터 기반 이륜차 사고 위험등급 분류 모델의 주요 결과와 활용 가능성을 정리합니다.</p>
+        <p>분석 결과를 네 가지 기준으로 요약했습니다.</p>
       </div>
 
-      <div class="grid two">
-        <div class="card conclusion-card">
-          <h3>프로젝트 결론</h3>
-          <p>공공데이터를 시군구 단위로 통합하여 이륜차 사고 위험등급 분류 모델을 구축했습니다.</p>
-        </div>
-        <div class="card conclusion-card">
-          <h3>모델 결론</h3>
-          <p>Advanced Keras 모델이 Baseline 모델보다 높은 검증 성능을 보여 최종 모델로 선정되었습니다.</p>
-        </div>
-        <div class="card conclusion-card">
-          <h3>활용 가능성</h3>
-          <p>지도, 지역 조회, 모델 성능을 통해 지역별 위험 수준을 비교하고 해석할 수 있습니다.</p>
-        </div>
-        <div class="card conclusion-card">
-          <h3>주의 사항</h3>
-          <p>본 결과는 공식 위험등급이 아니라 assumed/limited 조건의 분석용 파생 등급입니다.</p>
-        </div>
+      <div class="conclusion-summary">
+        공공데이터 기반으로 시군구별 이륜차 사고 위험 수준을 비교하고, 지역별 조회와 지도 시각화를 통해 주요 위험 지표를 확인할 수 있도록 구성했습니다.
       </div>
 
-      <div class="card">
-        <div class="card-title">보고서용 요약 문장</div>
-        <p>
-          본 프로젝트에서는 도로교통공단, SGIS, 주민등록 인구, 이륜차 등록자료 등 공공데이터를
-          시군구 단위로 통합하여 이륜차 사고 위험등급 분류 모델을 구축하였다.
-          Keras 기반 Baseline 모델과 Advanced 모델을 비교한 결과, Advanced 모델이 더 높은 검증 정확도와 낮은 손실을 보여 최종 모델로 선정되었다.
-          다만 본 위험등급은 공식 사고위험등급이 아니라 assumed/limited 조건의 분석용 파생 등급이므로 실제 정책 판단에는 추가 검증이 필요하다.
-        </p>
-      </div>
-
-      <div class="card">
-        <div class="card-title">데이터 특징</div>
-        <ul class="check-list">
-          <li>서로 다른 공공데이터를 시군구 단위로 통합했습니다.</li>
-          <li>사고다발지역 데이터는 개별 사고 1건이 아니라 사고 집중 공간 단위 정보입니다.</li>
-          <li>인구와 이륜차 등록자료는 시군구 단위 집계값만 사용했습니다.</li>
-          <li>원천 데이터와 민감 식별자는 웹앱에서 표시하지 않습니다.</li>
-          <li>결과는 공식 사고위험등급이 아니라 assumed/limited 분석용 파생 위험등급입니다.</li>
-        </ul>
+      <div class="conclusion-points">
+        <div class="conclusion-point">
+          <span class="conclusion-point__marker">01</span>
+          <div>
+            <h3>분석 기준</h3>
+            <p>시군구 단위 공공데이터 통합</p>
+          </div>
+        </div>
+        <div class="conclusion-point">
+          <span class="conclusion-point__marker">02</span>
+          <div>
+            <h3>주요 결과</h3>
+            <p>지역별 위험 수준 비교 가능</p>
+          </div>
+        </div>
+        <div class="conclusion-point">
+          <span class="conclusion-point__marker">03</span>
+          <div>
+            <h3>모델 활용</h3>
+            <p>최종 비교 기준으로 Advanced 모델 사용</p>
+          </div>
+        </div>
+        <div class="conclusion-point">
+          <span class="conclusion-point__marker">04</span>
+          <div>
+            <h3>주의 사항</h3>
+            <p>공식 지정 자료가 아닌 분석용 참고 지표</p>
+          </div>
+        </div>
       </div>
     </section>
 
